@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset Password</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #f8fafc;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 32px 24px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+      text-align: center;
+    }
+    .icon {
+      width: 56px;
+      height: 56px;
+      background: rgba(62, 207, 142, 0.15);
+      color: #3ecf8e;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 26px;
+    }
+    h2 { font-size: 22px; margin-bottom: 8px; font-weight: 600; }
+    p.subtitle { font-size: 14px; color: #94a3b8; margin-bottom: 24px; line-height: 1.5; }
+    .input-group { position: relative; margin-bottom: 16px; text-align: left; }
+    input {
+      width: 100%;
+      padding: 12px 42px 12px 14px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      color: #f8fafc;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #3ecf8e; }
+    .toggle-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.submit-btn {
+      width: 100%;
+      padding: 13px;
+      background: #3ecf8e;
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+      margin-top: 8px;
+    }
+    button.submit-btn:hover { background: #34b27b; }
+    button.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .alert {
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-top: 16px;
+      display: none;
+      line-height: 1.4;
+    }
+    .alert.error { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .alert.success { background: rgba(62, 207, 142, 0.15); color: #6ee7b7; border: 1px solid rgba(62, 207, 142, 0.3); }
+    .hidden { display: none; }
+    .loader {
+      border: 3px solid #334155;
+      border-top: 3px solid #3ecf8e;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <!-- 1. Loading State -->
+    <div id="loading-view">
+      <div class="loader"></div>
+      <p class="subtitle">लिंक की जाँच की जा रही है...</p>
+    </div>
+
+    <!-- 2. Invalid / Expired Link State -->
+    <div id="invalid-view" class="hidden">
+      <div class="icon" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">⚠️</div>
+      <h2>लिंक अमान्य या एक्सपायर है</h2>
+      <p class="subtitle">यह पासवर्ड रीसेट लिंक पुराना हो चुका है या पहले ही इस्तेमाल किया जा चुका है। कृपया ऐप से दोबारा अनुरोध करें।</p>
+    </div>
+
+    <!-- 3. Password Reset Form State -->
+    <div id="form-view" class="hidden">
+      <div class="icon">🔒</div>
+      <h2>नया पासवर्ड सेट करें</h2>
+      <p class="subtitle">अपने अकाउंट को सुरक्षित रखने के लिए एक मजबूत नया पासवर्ड चुनें।</p>
+
+      <div class="input-group">
+        <input type="password" id="password" placeholder="नया पासवर्ड (कम से कम 6 अक्षर)" />
+        <button type="button" class="toggle-btn" onclick="togglePass('password', this)">Show</button>
+      </div>
+
+      <div class="input-group">
+        <input type="password" id="confirm-password" placeholder="नया पासवर्ड दोबारा डालें" />
+        <button type="button" class="toggle-btn" onclick="togglePass('confirm-password', this)">Show</button>
+      </div>
+
+      <button id="submit-btn" class="submit-btn" onclick="handleReset()">पासवर्ड अपडेट करें</button>
+      <div id="alert-box" class="alert"></div>
+    </div>
+
+    <!-- 4. Success State -->
+    <div id="success-view" class="hidden">
+      <div class="icon">✅</div>
+      <h2>पासवर्ड बदल गया है!</h2>
+      <p class="subtitle">आपका नया पासवर्ड सुरक्षित रूप से सेव हो गया है। अब आप इस पेज को बंद करके अपनी ऐप में लॉग-इन कर सकते हैं।</p>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // यहाँ अपनी SUPABASE की डिटेल्स पेस्ट करें
+    // ==========================================
+    const SUPABASE_URL = 'https://eeufnocpcubxutmdimgf.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable__jCjQIsDEgfKswvaOdN-1Q_8zsUPyR7';
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loadingView = document.getElementById('loading-view');
+    const invalidView = document.getElementById('invalid-view');
+    const formView = document.getElementById('form-view');
+    const successView = document.getElementById('success-view');
+    const alertBox = document.getElementById('alert-box');
+    const submitBtn = document.getElementById('submit-btn');
+
+    let isSessionValid = false;
+
+    // पासवर्ड देखने/छुपाने के लिए
+    function togglePass(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerText = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.innerText = 'Show';
+      }
+    }
+
+    function showAlert(message, type) {
+      alertBox.innerText = message;
+      alertBox.className = 'alert ' + type;
+      alertBox.style.display = 'block';
+    }
+
+    // पेज खुलते ही Supabase टोकन और सेशन चेक करना
+    async function verifyRecoverySession() {
+      // URL में अगर कोई एरर आया है (जैसे link expired)
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const queryParams = new URLSearchParams(window.location.search);
+      
+      if (hashParams.get('error') || queryParams.get('error')) {
+        loadingView.classList.add('hidden');
+        invalidView.classList.remove('hidden');
+        return;
+      }
+
+      // Supabase से सेशन वेरिफाई करना
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY' || session) {
+          isSessionValid = true;
+          loadingView.classList.add('hidden');
+          invalidView.classList.add('hidden');
+          formView.classList.remove('hidden');
+        }
+      });
+
+      // अगर 3 सेकंड तक कोई वैध टोकन नहीं मिला (जैसे किसी ने सीधे लिंक खोल लिया)
+      setTimeout(async () => {
+        if (!isSessionValid) {
+          const { data } = await supabaseClient.auth.getSession();
+          if (data && data.session) {
+            isSessionValid = true;
+            loadingView.classList.add('hidden');
+            formView.classList.remove('hidden');
+          } else {
+            loadingView.classList.add('hidden');
+            invalidView.classList.remove('hidden');
+          }
+        }
+      }, 3000);
+    }
+
+    // पासवर्ड अपडेट करने का फंक्शन
+    async function handleReset() {
+      alertBox.style.display = 'none';
+      const password = document.getElementById('password').value.trim();
+      const confirmPassword = document.getElementById('confirm-password').value.trim();
+
+      if (!password || password.length < 6) {
+        showAlert('पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।', 'error');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showAlert('दोनों पासवर्ड एक जैसे नहीं हैं। कृपया दोबारा जाँचें।', 'error');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'सेव हो रहा है...';
+
+      const { error } = await supabaseClient.auth.updateUser({ password: password });
+
+      if (error) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'पासवर्ड अपडेट करें';
+        showAlert('त्रुटि: ' + error.message, 'error');
+      } else {
+        // सुरक्षा के लिए सेशन साइन आउट कर दें ताकि लिंक दोबारा काम न करे
+        await supabaseClient.auth.signOut();
+        formView.classList.add('hidden');
+        successView.classList.remove('hidden');
+      }
+    }
+
+    verifyRecoverySession();
+  </script>
+</body>
+</html>
