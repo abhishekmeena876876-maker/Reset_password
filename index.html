@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reset Password</title>
-  <script src="https://unpkg.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -109,7 +109,7 @@
     <div id="invalid-view" class="hidden">
       <div class="icon" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">⚠️</div>
       <h2>लिंक अमान्य या एक्सपायर है</h2>
-      <p class="subtitle">यह पासवर्ड रीसेट लिंक पुराना हो चुका है या पहले ही इस्तेमाल किया जा चुका है। कृपया ऐप से दोबारा अनुरोध करें।</p>
+      <p id="error-reason" class="subtitle">यह पासवर्ड रीसेट लिंक पुराना हो चुका है या पहले ही इस्तेमाल किया जा चुका है।</p>
     </div>
 
     <div id="form-view" class="hidden">
@@ -148,6 +148,7 @@
     const successView = document.getElementById('success-view');
     const alertBox = document.getElementById('alert-box');
     const submitBtn = document.getElementById('submit-btn');
+    const errReason = document.getElementById('error-reason');
 
     function showView(view) {
       loadingView.classList.add('hidden');
@@ -171,6 +172,7 @@
 
     async function init() {
       if (!window.supabase) {
+        errReason.innerText = 'Error: Supabase स्क्रिप्ट लोड नहीं हुई (लाइन 7 चेक करें)।';
         showView(invalidView);
         return;
       }
@@ -181,7 +183,8 @@
       const hash = new URLSearchParams(window.location.hash.substring(1));
       const query = new URLSearchParams(window.location.search);
 
-      if (hash.get('error') || query.get('error')) {
+      if (hash.get('error_description') || query.get('error_description')) {
+        errReason.innerText = 'Supabase Error: ' + (hash.get('error_description') || query.get('error_description'));
         showView(invalidView);
         return;
       }
@@ -192,6 +195,7 @@
         if (!error && data?.session) {
           showView(formView);
         } else {
+          errReason.innerText = 'Code Error: ' + (error?.message || 'Session नहीं बना');
           showView(invalidView);
         }
         return;
@@ -207,6 +211,7 @@
         if (!error && data?.session) {
           showView(formView);
         } else {
+          errReason.innerText = 'Token Error: ' + (error?.message || 'Session नहीं बना');
           showView(invalidView);
         }
         return;
@@ -216,6 +221,7 @@
       if (data?.session) {
         showView(formView);
       } else {
+        errReason.innerText = 'URL में कोई टोकन या कोड नहीं मिला। कृपया अपनी ऐप से नया पासवर्ड रीसेट ईमेल भेजें।';
         showView(invalidView);
       }
     }
